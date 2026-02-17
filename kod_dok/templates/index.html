@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KodDok — AI Code Documentation</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface-hover: #1c2333;
+            --border: #30363d;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --accent-hover: #79c0ff;
+            --green: #3fb950;
+            --red: #f85149;
+            --yellow: #d29922;
+            --radius: 8px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .logo span { color: var(--text); }
+
+        /* Main layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        /* Input section */
+        .input-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .input-section h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+
+        .input-section p {
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .input-row input {
+            flex: 1;
+            padding: 12px 16px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-row input:focus {
+            border-color: var(--accent);
+        }
+
+        .input-row input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: var(--radius);
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface-hover);
+        }
+
+        /* Settings row */
+        .settings-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .settings-row label {
+            color: var(--text-muted);
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .settings-row select,
+        .settings-row input[type="number"] {
+            padding: 8px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+        }
+
+        /* Progress */
+        .progress-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+            display: none;
+        }
+
+        .progress-bar-container {
+            background: var(--bg);
+            border-radius: 4px;
+            height: 8px;
+            margin: 12px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 4px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        .progress-status {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .progress-step {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        /* Wiki display */
+        .wiki-section {
+            display: none;
+        }
+
+        .wiki-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 24px;
+            min-height: 60vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            position: sticky;
+            top: 80px;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+
+        .sidebar h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .sidebar a {
+            display: block;
+            padding: 8px 12px;
+            color: var(--text);
+            text-decoration: none;
+            font-size: 14px;
+            border-radius: 4px;
+            margin-bottom: 2px;
+            transition: background 0.15s;
+        }
+
+        .sidebar a:hover {
+            background: var(--surface-hover);
+        }
+
+        .sidebar a.active {
+            background: rgba(88, 166, 255, 0.1);
+            color: var(--accent);
+        }
+
+        .sidebar a.child {
+            padding-left: 28px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* Content area */
+        .content {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            min-width: 0;
+        }
+
+        /* Markdown content styling */
+        .content h1 { font-size: 28px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+        .content h2 { font-size: 22px; margin-top: 28px; margin-bottom: 12px; }
+        .content h3 { font-size: 18px; margin-top: 24px; margin-bottom: 8px; }
+        .content h4 { font-size: 16px; margin-top: 20px; margin-bottom: 8px; }
+        .content p { line-height: 1.7; margin-bottom: 12px; }
+        .content ul, .content ol { margin-bottom: 12px; padding-left: 24px; }
+        .content li { line-height: 1.6; margin-bottom: 4px; }
+        .content a { color: var(--accent); text-decoration: none; }
+        .content a:hover { text-decoration: underline; }
+        .content blockquote {
+            border-left: 3px solid var(--accent);
+            padding: 8px 16px;
+            margin: 12px 0;
+            color: var(--text-muted);
+            background: rgba(88, 166, 255, 0.05);
+            border-radius: 0 var(--radius) var(--radius) 0;
+        }
+
+        .content code {
+            background: var(--bg);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+        }
+
+        .content pre {
+            background: var(--bg);
+            padding: 16px;
+            border-radius: var(--radius);
+            overflow-x: auto;
+            margin: 12px 0;
+            border: 1px solid var(--border);
+        }
+
+        .content pre code {
+            background: none;
+            padding: 0;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+        }
+
+        .content th, .content td {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        .content th {
+            background: var(--bg);
+            font-weight: 600;
+        }
+
+        /* Mermaid diagrams */
+        .mermaid {
+            background: #fff;
+            border-radius: var(--radius);
+            padding: 16px;
+            margin: 16px 0;
+            text-align: center;
+        }
+
+        /* Ask section */
+        .ask-section {
+            margin-top: 24px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+        }
+
+        .ask-section h3 {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chat-messages {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 16px;
+        }
+
+        .chat-message {
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .chat-message.user {
+            background: rgba(88, 166, 255, 0.1);
+            border: 1px solid rgba(88, 166, 255, 0.2);
+        }
+
+        .chat-message.assistant {
+            background: var(--bg);
+            border: 1px solid var(--border);
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chat-input-row input {
+            flex: 1;
+            padding: 12px 16px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .chat-input-row input:focus {
+            border-color: var(--accent);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .wiki-layout {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                position: static;
+                max-height: none;
+            }
+            .input-row {
+                flex-direction: column;
+            }
+        }
+
+        /* Spinner */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.generating {
+            background: rgba(88, 166, 255, 0.1);
+            color: var(--accent);
+        }
+
+        .status-badge.complete {
+            background: rgba(63, 185, 80, 0.1);
+            color: var(--green);
+        }
+
+        .status-badge.error {
+            background: rgba(248, 81, 73, 0.1);
+            color: var(--red);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <a href="/" class="logo">Kod<span>Dok</span></a>
+    <span style="color: var(--text-muted); font-size: 13px;">AI-Powered Code Documentation</span>
+</header>
+
+<div class="container">
+    <!-- Input Section -->
+    <div class="input-section">
+        <h2>Generate Documentation Wiki</h2>
+        <p>Enter a GitHub, GitLab, or Bitbucket repository URL (or a local path) to generate comprehensive documentation.</p>
+        <div class="input-row">
+            <input type="text" id="repoUrl" placeholder="https://github.com/owner/repo or /path/to/local/repo" />
+            <button class="btn btn-primary" id="generateBtn" onclick="startGeneration()">
+                Generate Wiki
+            </button>
+        </div>
+        <div class="settings-row">
+            <label>
+                Model
+                <select id="modelSelect">
+                    <option value="gpt-4o-mini">gpt-4o-mini</option>
+                    <option value="gpt-4o">gpt-4o</option>
+                    <option value="gpt-4-turbo">gpt-4-turbo</option>
+                    <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+                    <option value="o3-mini">o3-mini</option>
+                </select>
+            </label>
+            <label>
+                Temperature
+                <input type="number" id="temperature" value="0.3" min="0" max="1" step="0.1" style="width: 80px" />
+            </label>
+        </div>
+    </div>
+
+    <!-- Progress Section -->
+    <div class="progress-section" id="progressSection">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="progress-step" id="progressStep">Starting...</span>
+            <span class="status-badge generating" id="statusBadge">
+                <span class="spinner"></span> Generating
+            </span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-status" id="progressStatus"></div>
+    </div>
+
+    <!-- Wiki Section -->
+    <div class="wiki-section" id="wikiSection">
+        <div class="wiki-layout">
+            <div class="sidebar" id="sidebar">
+                <h3>Pages</h3>
+                <!-- Populated dynamically -->
+            </div>
+            <div class="content" id="wikiContent">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+
+        <!-- Ask Section -->
+        <div class="ask-section">
+            <h3>💬 Ask about this repository</h3>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-row">
+                <input type="text" id="chatInput" placeholder="Ask a question about the code..." onkeydown="if(event.key==='Enter')askQuestion()" />
+                <button class="btn btn-primary" onclick="askQuestion()">Ask</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initialize Mermaid
+    mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        securityLevel: 'loose',
+    });
+
+    let currentJobId = null;
+    let currentRepoUrl = null;
+    let chatHistory = [];
+
+    // ── Generation ──────────────────────────────────────────────────────
+    async function startGeneration() {
+        const repoUrl = document.getElementById('repoUrl').value.trim();
+        if (!repoUrl) return;
+
+        currentRepoUrl = repoUrl;
+
+        const model = document.getElementById('modelSelect').value;
+        const temperature = parseFloat(document.getElementById('temperature').value);
+
+        const btn = document.getElementById('generateBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Starting...';
+
+        document.getElementById('progressSection').style.display = 'block';
+        document.getElementById('wikiSection').style.display = 'none';
+
+        try {
+            const res = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ repo_url: repoUrl, model, temperature }),
+            });
+            const data = await res.json();
+            currentJobId = data.job_id;
+            pollStatus();
+        } catch (err) {
+            showError('Failed to start generation: ' + err.message);
+            btn.disabled = false;
+            btn.textContent = 'Generate Wiki';
+        }
+    }
+
+    async function pollStatus() {
+        if (!currentJobId) return;
+
+        try {
+            const res = await fetch(`/api/status/${currentJobId}`);
+            const data = await res.json();
+
+            document.getElementById('progressStep').textContent = data.current_step;
+            document.getElementById('progressBar').style.width = data.percent + '%';
+            document.getElementById('progressStatus').textContent = data.message || '';
+
+            if (data.status === 'complete') {
+                document.getElementById('statusBadge').className = 'status-badge complete';
+                document.getElementById('statusBadge').innerHTML = '✓ Complete';
+                document.getElementById('generateBtn').disabled = false;
+                document.getElementById('generateBtn').textContent = 'Generate Wiki';
+                loadWiki();
+            } else if (data.status === 'error') {
+                showError(data.error);
+                document.getElementById('statusBadge').className = 'status-badge error';
+                document.getElementById('statusBadge').innerHTML = '✕ Error';
+                document.getElementById('generateBtn').disabled = false;
+                document.getElementById('generateBtn').textContent = 'Generate Wiki';
+            } else {
+                setTimeout(pollStatus, 2000);
+            }
+        } catch (err) {
+            setTimeout(pollStatus, 3000);
+        }
+    }
+
+    function showError(msg) {
+        document.getElementById('progressStatus').textContent = 'Error: ' + msg;
+        document.getElementById('progressStatus').style.color = 'var(--red)';
+    }
+
+    // ── Wiki Display ────────────────────────────────────────────────────
+    async function loadWiki() {
+        if (!currentJobId) return;
+
+        try {
+            const res = await fetch(`/api/wiki/${currentJobId}`);
+            const data = await res.json();
+
+            const pages = data.pages;
+            const pageNames = Object.keys(pages);
+
+            // Build sidebar
+            const sidebar = document.getElementById('sidebar');
+            sidebar.innerHTML = '<h3>Pages</h3>';
+            pageNames.forEach(name => {
+                const a = document.createElement('a');
+                a.href = '#';
+                a.textContent = name.replace('.md', '').replace(/-/g, ' ');
+                a.onclick = (e) => {
+                    e.preventDefault();
+                    showPage(name, pages[name]);
+                    sidebar.querySelectorAll('a').forEach(el => el.classList.remove('active'));
+                    a.classList.add('active');
+                };
+                sidebar.appendChild(a);
+            });
+
+            // Show first page (index)
+            document.getElementById('wikiSection').style.display = 'block';
+            if (pages['index.md']) {
+                showPage('index.md', pages['index.md']);
+                sidebar.querySelector('a').classList.add('active');
+            } else if (pageNames.length > 0) {
+                showPage(pageNames[0], pages[pageNames[0]]);
+                sidebar.querySelector('a').classList.add('active');
+            }
+        } catch (err) {
+            showError('Failed to load wiki: ' + err.message);
+        }
+    }
+
+    async function showPage(name, markdown) {
+        const content = document.getElementById('wikiContent');
+
+        // Convert markdown to HTML
+        const html = marked.parse(markdown);
+        content.innerHTML = html;
+
+        // Handle internal wiki links
+        content.querySelectorAll('a').forEach(a => {
+            const href = a.getAttribute('href');
+            if (href && href.endsWith('.md') && !href.startsWith('http')) {
+                a.onclick = (e) => {
+                    e.preventDefault();
+                    loadPage(href);
+                };
+            }
+        });
+
+        // Render Mermaid diagrams
+        const mermaidBlocks = content.querySelectorAll('pre code.language-mermaid');
+        for (let i = 0; i < mermaidBlocks.length; i++) {
+            const code = mermaidBlocks[i].textContent;
+            const div = document.createElement('div');
+            div.className = 'mermaid';
+            try {
+                const { svg } = await mermaid.render('mermaid-' + Date.now() + '-' + i, code);
+                div.innerHTML = svg;
+            } catch (e) {
+                div.innerHTML = '<pre style="color: var(--red);">Mermaid diagram error: ' + e.message + '</pre>';
+            }
+            mermaidBlocks[i].parentElement.replaceWith(div);
+        }
+    }
+
+    async function loadPage(pageName) {
+        if (!currentJobId) return;
+        try {
+            const res = await fetch(`/api/wiki/${currentJobId}/${pageName}`);
+            const data = await res.json();
+            showPage(pageName, data.content);
+
+            // Update active sidebar link
+            const sidebar = document.getElementById('sidebar');
+            sidebar.querySelectorAll('a').forEach(a => {
+                a.classList.toggle('active', a.textContent === pageName.replace('.md', '').replace(/-/g, ' '));
+            });
+        } catch (err) {
+            document.getElementById('wikiContent').innerHTML = '<p style="color: var(--red);">Failed to load page.</p>';
+        }
+    }
+
+    // ── Ask Feature ─────────────────────────────────────────────────────
+    async function askQuestion() {
+        const input = document.getElementById('chatInput');
+        const question = input.value.trim();
+        if (!question || !currentRepoUrl) return;
+
+        input.value = '';
+
+        // Add user message
+        appendChatMessage('user', question);
+
+        // Add assistant placeholder
+        const assistantDiv = appendChatMessage('assistant', '<span class="spinner"></span> Thinking...');
+
+        try {
+            const res = await fetch('/api/ask/stream', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    repo_url: currentRepoUrl,
+                    question: question,
+                    history: chatHistory,
+                }),
+            });
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let fullResponse = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const text = decoder.decode(value);
+                const lines = text.split('\n');
+
+                for (const line of lines) {
+                    if (line.startsWith('data: ')) {
+                        try {
+                            const data = JSON.parse(line.slice(6));
+                            if (data.type === 'content') {
+                                fullResponse += data.data;
+                                assistantDiv.innerHTML = marked.parse(fullResponse);
+                            } else if (data.type === 'error') {
+                                assistantDiv.innerHTML = '<span style="color: var(--red);">Error: ' + data.data + '</span>';
+                            }
+                        } catch (e) {}
+                    }
+                }
+            }
+
+            // Update chat history
+            chatHistory.push({ role: 'user', content: question });
+            chatHistory.push({ role: 'assistant', content: fullResponse });
+
+        } catch (err) {
+            assistantDiv.innerHTML = '<span style="color: var(--red);">Failed to get answer: ' + err.message + '</span>';
+        }
+    }
+
+    function appendChatMessage(role, content) {
+        const messages = document.getElementById('chatMessages');
+        const div = document.createElement('div');
+        div.className = 'chat-message ' + role;
+        div.innerHTML = role === 'user' ? content : content;
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+        return div;
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+    "servers": {
+        "kod_dok": {
+            "type": "stdio",
+            "command": "${workspaceFolder}/.venv/bin/python",
+            "args": ["-m", "kod_dok", "mcp"]
+        }
+    }
+}
